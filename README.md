@@ -19,3 +19,10 @@ La versión genérica, con imágenes originales generadas con duck.ai y
 noticias de videojuegos, se publica en la tienda oficial:
 SimonSchubert/omarchy-widgets, como
 `faces/caikgit577/latin-ascii-wallpaper/face.owl`.
+
+## oficiales-en-espanol
+
+Versiones de la tienda oficial que aceptan español: la face manga de dos
+páginas y el panel hive de Simon Schubert, y la bola de nieve de Navidad
+de zshadow168-hub. Guía de instalación y cambio de paneles en
+`oficiales-en-espanol/README.md`. Licencia MIT, con crédito a sus autores.
