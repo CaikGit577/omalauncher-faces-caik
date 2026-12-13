@@ -1,0 +1,21 @@
+# Faces de Caik para Omalauncher
+
+Faces de pantalla completa en español para Omalauncher, hechas por Caik
+con ayuda de OpenCode.
+
+## brawl-ascii
+
+Versión de fan inspirada en Brawl Stars: arte en ASCII con giro 3D,
+lluvia Matrix y enjambre, cinco paletas, reloj y noticias de Brawl Stars
+en español latinoamericano. El botón «+ foto» suma una imagen tuya.
+
+Esta versión vive aquí, en nuestro repositorio, y no va a la tienda de
+Omalauncher. El arte de Brawl Stars pertenece a Supercell. Este proyecto
+es de fan, sin afiliación con Supercell, y ese arte no queda bajo MIT.
+
+## Versión genérica para la tienda
+
+La versión genérica, con imágenes originales generadas con duck.ai y
+noticias de videojuegos, se publica en la tienda oficial:
+SimonSchubert/omarchy-widgets, como
+`faces/caikgit577/latin-ascii-wallpaper/face.owl`.
