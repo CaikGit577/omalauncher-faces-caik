@@ -11,6 +11,8 @@ en español latinoamericano. El botón «+ foto» abre una galería editable:
 añade hasta 30 fotos tuyas, cambia fondos, quita imágenes de la rotación
 o restaura los siete fondos. El borde amarillo marca la imagen actual.
 
+![Demo de brawl-ascii](brawl-ascii/demo.gif)
+
 Esta versión vive aquí, en nuestro repositorio, y no va a la tienda de
 Omalauncher. El arte de Brawl Stars pertenece a Supercell. Este proyecto
 es de fan, sin afiliación con Supercell, y ese arte no queda bajo MIT.
