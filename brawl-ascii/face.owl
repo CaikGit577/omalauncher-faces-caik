@@ -2,8 +2,8 @@ face "brawl ascii solo" {
   // Tu fondo convertido a ASCII en vivo (en la GPU) que gira 360° como una carta, con perspectiva y su reverso.
   meta {
     owl: 31
-    description: "Fondo de Brawl Stars en ASCII que gira 360° en 3D, con lluvia Matrix y enjambre que cambia de Brawler, en color, matrix verde, blanco, azul o bicolor blanco y negro, con reloj centrado y titulares de noticias"
-    version: "1.7"
+    description: "Fondo de Brawl Stars en ASCII que gira 360° en 3D, con lluvia Matrix y enjambre que cambia de Brawler, en color, matrix verde, blanco, azul o bicolor blanco y negro, con reloj centrado, titulares de noticias y galería editable al tocar + foto"
+    version: "1.9"
     license: "MIT"
     category: "fun"
   }
@@ -47,7 +47,42 @@ face "brawl ascii solo" {
     if value < 2 { pal = mono ? 1 : 0; pv = 2 }
   }
   state dense = false persist
+  // Galería: los fondos de Brawl Stars que siguen en la rotación (sus números, en off) y las fotos propias.
+  state off = [] persist
+  state fotos = [] persist
+  // El cuadro de la galería, y qué imagen se está cambiando: un fondo (0..6) o una foto propia (su índice).
+  state galOpen = false
+  state atBuiltin = -1
+  state atFoto = -1
+  state added = null
+  state picked = null
+  // La foto que se había agregado con el botón de antes pasa a la galería, una sola vez.
   state photo = null persist
+  on photo first {
+    if value != null {
+      if len(fotos) == 0 { fotos = [value] }
+      photo = null
+    }
+  }
+  // "+ añadir fotos": las fotos elegidas se suman a la galería.
+  on added first {
+    if value != null { fotos = flatten([fotos, value]).drop(max(0, len(fotos) + len(value) - 30)) }
+    added = null
+  }
+  // "cambiar": un fondo se quita de la rotación y la foto nueva ocupa su lugar; una foto se reemplaza.
+  on picked first {
+    if value != null {
+      if atFoto >= 0 {
+        fotos = set(fotos, atFoto, value)
+      } else {
+        if atBuiltin >= 0 { off = unique(flatten([off, [atBuiltin]])) }
+        fotos = flatten([fotos, [value]]).drop(max(0, len(fotos) + 1 - 30))
+      }
+      atBuiltin = -1
+      atFoto = -1
+    }
+    picked = null
+  }
   // Efectos: 0 = giro, 1 = lluvia Matrix, 2 = enjambre (las letras estallan y arman el siguiente fondo).
   state modo = 0 persist
   // Los números viejos del polvo se mudan a los efectos que quedan, una sola vez.
@@ -56,8 +91,6 @@ face "brawl ascii solo" {
     if value < 2 { modo = modo >= 3 ? modo - 2 : 0; fv = 2 }
   }
   state et = 0
-  state picked = null
-  on picked first { photo = value }
 
   state idx = 0 persist
   state lastC = 0
@@ -76,12 +109,59 @@ face "brawl ascii solo" {
   // Ciclo del enjambre y de la lluvia (9 s).
   let cyc = et % 9
 
-  let pics = photo != null ? [photo, b1, b2, b3, b4, b5, b6, b7] : [b1, b2, b3, b4, b5, b6, b7]
+  // La galería: los fondos que siguen en la rotación (keep, sus números) y las fotos propias, en ese orden.
+  let fondos = [b1, b2, b3, b4, b5, b6, b7]
+  let keep = filter(range(7), i => indexOf(unique(off), i) < 0)
+  let gal = flatten([keep.map(i => fondos[i]), fotos])
+  let pics = len(gal) == 0 ? fondos : gal
   let src = pics[idx % len(pics)]
   let nxt = pics[(idx + 1) % len(pics)]
   // Enjambre (9 s): 3 s quieta, 2.5 s estallando, 0.5 s en el aire, 2.5 s armando la siguiente, 0.5 s quieta.
   let sw = modo != 2 ? 0 : (cyc < 3 ? 0 : (cyc < 5.5 ? (cyc - 3) / 2.5 : (cyc < 6 ? 1 : (cyc < 8.5 ? 1 - (cyc - 6) / 2.5 : 0))))
   let useB = modo == 2 && cyc >= 5.75 ? 1 : 0
+
+  // Una miniatura de la galería: la imagen se toca para usarla, y debajo "cambiar" (↻) y "quitar" (✕).
+  component Mini(src, esFondo, i) {
+    Column {
+      gap: 3
+      Box {
+        height: 64
+        radius: 10
+        clip: true
+        background: "#0b0b0b"
+        border: (esFondo ? indexOf(keep, i) : len(keep) + i) == idx % len(pics) ? 2 : 1
+        borderColor: (esFondo ? indexOf(keep, i) : len(keep) + i) == idx % len(pics) ? "#ffd23f" : alpha("#ffffff", 0.16)
+        onTap: { idx = esFondo ? indexOf(keep, i) : len(keep) + i; galOpen = false }
+        Image { src: src; fit: cover; fill: true }
+      }
+      Row {
+        gap: 2
+        Text {
+          text: "cambiar"
+          style: small
+          color: "#ffffff"
+          padding: [6, 4]
+          onTap: {
+            if esFondo { atBuiltin = i; atFoto = -1 } else { atFoto = i; atBuiltin = -1 }
+            picked = pickImage()
+          }
+        }
+        Spacer { weight: 1 }
+        Text {
+          text: "×"
+          fontSize: 17
+          color: "#ff9a9a"
+          padding: [6, 4]
+          onTap: {
+            if len(pics) > 1 {
+              if esFondo { off = unique(flatten([off, [i]])) } else { fotos = remove(fotos, i) }
+              if idx >= len(pics) - 1 { idx = 0 }
+            }
+          }
+        }
+      }
+    }
+  }
 
   Box {
     fill: true
@@ -345,50 +425,115 @@ face "brawl ascii solo" {
         }
       }
       Spacer { weight: 1 }
-      Row {
-        gap: 6
-        Column {
-          padding: [12, 7]
-          radius: 12
-          background: alpha("#000000", 0.6)
-          onTap: paused = !paused
-          Text { text: paused ? "▶" : "❚❚"; style: label; bold: true; color: "#ffffff" }
+      Box {
+        fill: width
+        Row {
+          gap: 6
+          Column {
+            padding: [12, 7]
+            radius: 12
+            background: alpha("#000000", 0.6)
+            onTap: paused = !paused
+            Text { text: paused ? "▶" : "❚❚"; style: label; bold: true; color: "#ffffff" }
+          }
+          Column {
+            padding: [12, 7]
+            radius: 12
+            background: alpha("#000000", 0.6)
+            onTap: pal = (pal + 1) % 5
+            Text { text: ["color", "matrix", "blanco", "azul", "bicolor"][pal % 5]; style: label; bold: true; color: "#ffffff" }
+          }
+          Column {
+            padding: [12, 7]
+            radius: 12
+            background: alpha("#000000", 0.6)
+            onTap: dense = !dense
+            Text { text: dense ? "Aa" : "aa"; style: label; bold: true; color: "#ffffff" }
+          }
+          Column {
+            padding: [12, 7]
+            radius: 12
+            background: alpha("#000000", 0.6)
+            onTap: { modo = (modo + 1) % 3; et = 0; lastC = 0 }
+            Text { text: ["giro", "lluvia", "enjambre"][modo % 3]; style: label; bold: true; color: "#ffd23f" }
+          }
+          Spacer { weight: 1 }
+          Column {
+            padding: [12, 7]
+            radius: 12
+            background: alpha("#000000", 0.6)
+            onTap: idx = (idx + 1) % len(pics)
+            Text { text: ">"; style: label; bold: true; font: mono; color: "#ffffff" }
+          }
+          Column {
+            padding: [12, 7]
+            radius: 12
+            background: "#ffd23f"
+            onTap: galOpen = !galOpen
+            Text { text: "+ foto"; style: label; bold: true; color: "#111111" }
+          }
         }
-        Column {
-          padding: [12, 7]
-          radius: 12
-          background: alpha("#000000", 0.6)
-          onTap: pal = (pal + 1) % 5
-          Text { text: ["color", "matrix", "blanco", "azul", "bicolor"][pal % 5]; style: label; bold: true; color: "#ffffff" }
-        }
-        Column {
-          padding: [12, 7]
-          radius: 12
-          background: alpha("#000000", 0.6)
-          onTap: dense = !dense
-          Text { text: dense ? "Aa" : "aa"; style: label; bold: true; color: "#ffffff" }
-        }
-        Column {
-          padding: [12, 7]
-          radius: 12
-          background: alpha("#000000", 0.6)
-          onTap: { modo = (modo + 1) % 3; et = 0; lastC = 0 }
-          Text { text: ["giro", "lluvia", "enjambre"][modo % 3]; style: label; bold: true; color: "#ffd23f" }
-        }
-        Spacer { weight: 1 }
-        Column {
-          padding: [12, 7]
-          radius: 12
-          background: alpha("#000000", 0.6)
-          onTap: idx = (idx + 1) % len(pics)
-          Text { text: ">"; style: label; bold: true; font: mono; color: "#ffffff" }
-        }
-        Column {
-          padding: [12, 7]
-          radius: 12
-          background: "#ffd23f"
-          onTap: { picked = pickImage(); idx = 0 }
-          Text { text: "+ foto"; style: label; bold: true; color: "#111111" }
+        // El cuadro de la galería: se despliega sobre los botones para cambiar, quitar o añadir imágenes.
+        Popup {
+          visible: galOpen
+          position: above
+          onDismiss: galOpen = false
+          width: 300
+          gap: 0
+          background: alpha("#000000", 0.95)
+          border: 1
+          borderColor: alpha("#ffffff", 0.18)
+          radius: 16
+          padding: 12
+          Column {
+            gap: 8
+            Row {
+              gap: 6
+              Text { text: "GALERÍA"; style: label; font: mono; bold: true; color: "#ffd23f" }
+              Spacer { weight: 1 }
+              Text { text: "${len(pics)} en rotación"; style: label; font: mono; color: alpha("#ffffff", 0.55) }
+            }
+            Column {
+              height: min(288, ceil(len(pics) / 3) * 96)
+              scroll: true
+              Grid {
+                columns: 3
+                gap: 6
+                for i in range(7) {
+                  if indexOf(off, i) < 0 {
+                    Mini { src: fondos[i]; esFondo: true; i: i }
+                  }
+                }
+                for ph, j in fotos {
+                  Mini { src: ph; esFondo: false; i: j }
+                }
+              }
+            }
+            Row {
+              gap: 8
+              Text {
+                text: "+ añadir fotos"
+                style: label
+                bold: true
+                color: "#111111"
+                padding: [9, 6]
+                radius: 10
+                background: "#ffd23f"
+                onTap: added = pickImages()
+              }
+              Text {
+                text: "restaurar"
+                style: label
+                color: "#ffffff"
+                padding: [9, 6]
+                radius: 10
+                background: alpha("#ffffff", 0.12)
+                onTap: off = []
+              }
+              Spacer { weight: 1 }
+            }
+            Text { text: "toca para usar · cambiar · quitar · máx. 30 fotos"; style: small; color: alpha("#ffffff", 0.55) }
+          }
         }
       }
       Spacer { height: screenInset + 10 }

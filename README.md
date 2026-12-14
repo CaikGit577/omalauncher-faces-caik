@@ -7,7 +7,9 @@ con ayuda de OpenCode.
 
 Versión de fan inspirada en Brawl Stars: arte en ASCII con giro 3D,
 lluvia Matrix y enjambre, cinco paletas, reloj y noticias de Brawl Stars
-en español latinoamericano. El botón «+ foto» suma una imagen tuya.
+en español latinoamericano. El botón «+ foto» abre una galería editable:
+añade hasta 30 fotos tuyas, cambia fondos, quita imágenes de la rotación
+o restaura los siete fondos. El borde amarillo marca la imagen actual.
 
 Esta versión vive aquí, en nuestro repositorio, y no va a la tienda de
 Omalauncher. El arte de Brawl Stars pertenece a Supercell. Este proyecto
